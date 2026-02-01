@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Report Incident</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+  <nav class="main-nav">
+    <ul>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="index.html">Incident List</a></li>
+      <li><a href="form.html" class="active">New Incident</a></li>
+    </ul>
+  </nav>
+
+  <h1>Report Incident</h1>
+
+  <div class="card">
+    <form id="incidentForm">
+
+      <div class="form-group">
+        <label>Date & Time of Incident <span style="color:#dc2626;">*</span></label>
+        <input type="datetime-local" id="incidentDate" required>
+      </div>
+
+      <div class="form-group">
+        <label>Location <span style="color:#dc2626;">*</span></label>
+        <input type="text" id="location" placeholder="Example: Warehouse A" required>
+      </div>
+
+      <div class="form-group">
+        <label>Type of Incident <span style="color:#dc2626;">*</span></label>
+        <select id="incidentType" required>
+          <option value="">-- Select --</option>
+          <option>Accident</option>
+          <option>Near Miss</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Category <span style="color:#dc2626;">*</span></label>
+        <select id="category" required>
+          <option value="">-- Select Category --</option>
+          <option>Fall</option>
+          <option>Cut</option>
+          <option>Equipment</option>
+          <option>Chemical</option>
+          <option>Ergonomics</option>
+          <option>Environmental</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Severity <span style="color:#dc2626;">*</span></label>
+        <select id="severity" required>
+          <option value="">-- Select Severity --</option>
+          <option>Minor</option>
+          <option>Major</option>
+          <option>Critical</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Description<span style="color:#dc2626;">*</span></label>
+        <textarea id="description" rows="4" maxlength="500" required placeholder="Briefly and clearly describe the incident"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Reporter Name <span style="color:#dc2626;">*</span></label>
+        <input type="text" id="reporterName" placeholder="Your Name" required>
+      </div>
+
+      <div class="form-group">
+        <label>Witness (Optional)</label>
+        <input type="text" id="witness">
+      </div>
+
+      <div class="form-group">
+        <label>Initial Action (Optional)</label>
+        <textarea id="initialAction" rows="3"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Initial Cause (Optional)</label>
+        <textarea id="initialCause" rows="3"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Photo Attachment (Optional, JPG/PNG max 5MB)</label>
+        <input type="file" id="photo" accept=".jpg,.png">
+      </div>
+
+      <a href="#" id="submitBtn" class="btn btn-primary">Submit Incident</a>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+
+    const submitBtn = document.getElementById("submitBtn");
+
+    submitBtn.addEventListener("click", function(e) {
+      e.preventDefault();
+
+      // Required fields
+      const date = document.getElementById("incidentDate").value;
+      const location = document.getElementById("location").value;
+      const type = document.getElementById("incidentType").value;
+      const category = document.getElementById("category").value;
+      const severity = document.getElementById("severity").value;
+      const description = document.getElementById("description").value;
+      const reporterName = document.getElementById("reporterName").value;
+
+      if (!date || !location || !type || !category || !severity || !description || !reporterName) {
+        alert("Please complete all REQUIRED fields.");
+        return;
+      }
+
+      // Optional fields
+      const witness = document.getElementById("witness").value;
+      const initialAction = document.getElementById("initialAction").value;
+      const initialCause = document.getElementById("initialCause").value;
+      const photo = document.getElementById("photo").value;
+
+      // Incident ID & timestamp
+      const incidentId = "INC-" + Date.now();
+      const timestamp = new Date().toLocaleString();
+
+      // Save to localStorage
+      let incidents = JSON.parse(localStorage.getItem("incidents")) || [];
+      incidents.push({
+        id: incidentId,
+        date,
+        location,
+        type,
+        category,
+        severity,
+        description,
+        reporterName,
+        witness,
+        initialAction,
+        initialCause,
+        photo,
+        createdAt: timestamp,
+        status: "Open"
+      });
+      localStorage.setItem("incidents", JSON.stringify(incidents));
+
+      alert("Incident submitted successfully.");
+      window.location.href = "index.html";
+    });
+
+  });
+</script>
+
+</body>
+</html>

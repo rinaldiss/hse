@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HSE Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* KPI Grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; text-align: center; }
+.kpi h2 { font-size: 28px; margin-bottom: 5px; }
+
+/* Badge */
+.badge.open { background-color: #fde68a; color: #92400e; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+.badge.review { background-color: #60a5fa; color: #1e3a8a; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+.badge.closed { background-color: #bbf7d0; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { padding: 8px 12px; border: 1px solid #ddd; font-size: 14px; text-align: left; }
+th { background-color: #f3f4f6; }
+
+/* Navigation */
+.main-nav ul { list-style: none; display: flex; gap: 20px; margin-bottom: 25px; padding: 0; }
+.main-nav li { display: inline-block; }
+.main-nav a { text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: 500; color: #1f2937; transition: all 0.2s ease; }
+.main-nav a:hover { background-color: #e0e7ff; color: #2563eb; }
+.main-nav a.active { background-color: #2563eb; color: #fff; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <nav class="main-nav">
+    <ul>
+      <li><a href="dashboard.html" class="active">Dashboard</a></li>
+      <li><a href="index.html">Incident List</a></li>
+      <li><a href="form.html">New Incident</a></li>
+    </ul>
+  </nav>
+
+  <h1>HSE Incident Dashboard</h1>
+
+  <div class="kpi-grid">
+    <div class="card kpi"><h2 id="totalIncidents">0</h2><p>Total Incidents</p></div>
+    <div class="card kpi"><h2 id="totalNearMiss">0</h2><p>Total Near Miss</p></div>
+    <div class="card kpi"><h2 id="closedRate">0%</h2><p>Closed Rate</p></div>
+    <div class="card kpi"><h2 id="avgResolution">0 hr</h2><p>Avg Resolution Time</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Latest Incidents</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Time</th><th>Location</th><th>Type</th><th>Category</th>
+          <th>Severity</th><th>Reporter</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="dashboardTable">
+        <!-- Rows will be generated dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const statusClassMap = { "Open":"open", "In Review":"review", "Closed":"closed" };
+
+// Ambil semua incidents dari localStorage
+const incidents = JSON.parse(localStorage.getItem("incidents")) || [];
+const tbody = document.getElementById("dashboardTable");
+
+// Hitung KPI
+const totalIncidents = incidents.length;
+const totalNearMiss = incidents.filter(i => i.type === "Near Miss").length;
+const totalClosed = incidents.filter(i => (localStorage.getItem(i.id) || i.status) === "Closed").length;
+const closedRate = totalIncidents ? Math.round(totalClosed / totalIncidents * 100) : 0;
+
+// Avg resolution time placeholder
+const avgResolution = totalIncidents ? "1 hr" : "0 hr";
+
+// Update KPI di DOM
+document.getElementById("totalIncidents").textContent = totalIncidents;
+document.getElementById("totalNearMiss").textContent = totalNearMiss;
+document.getElementById("closedRate").textContent = closedRate + "%";
+document.getElementById("avgResolution").textContent = avgResolution;
+
+// Tampilkan latest incidents
+incidents.forEach(inc => {
+  const status = localStorage.getItem(inc.id) || inc.status;
+
+  // Ambil date & time dari datetime-local
+  const dt = new Date(inc.date);
+  const dateStr = dt.toLocaleDateString();
+  const timeStr = dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+  const tr = document.createElement("tr");
+  tr.dataset.id = inc.id;
+  tr.innerHTML = `
+    <td>${dateStr}</td>
+    <td>${timeStr}</td>
+    <td>${inc.location}</td>
+    <td>${inc.type}</td>
+    <td>${inc.category}</td>
+    <td>${inc.severity}</td>
+    <td>${inc.reporterName}</td>
+    <td><span class="badge ${statusClassMap[status]}">${status}</span></td>
+    <td>
+        <a href="detail.html?id=${inc.id}" class="btn-action btn-details">Details</a>
+    </td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// Optional: update badges realtime saat status berubah di detail page
+window.addEventListener('storage', e=>{
+  if(e.key && statusClassMap[e.newValue]){
+    const row = document.querySelector(`tr[data-id="${e.key}"]`);
+    if(row){
+      const badge = row.querySelector('.badge');
+      badge.textContent = e.newValue;
+      badge.className = "badge " + statusClassMap[e.newValue];
+
+      // Update KPI closedRate
+      const updatedClosed = incidents.filter(i => (localStorage.getItem(i.id) || i.status) === "Closed").length;
+      document.getElementById("closedRate").textContent = totalIncidents ? Math.round(updatedClosed/totalIncidents*100) + "%" : "0%";
+    }
+  }
+});
+
+</script>
+</body>
+</html>

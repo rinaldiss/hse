@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Incident Details</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* DETAIL GRID */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .detail-grid p { margin-bottom: 10px; font-size: 14px; }
+
+    /* STATUS UPDATE */
+    .status-update { display: flex; align-items: center; gap: 15px; margin-top: 10px; }
+    .status-update select { flex: 1; }
+
+    /* BADGE COLORS */
+    .badge.open { background-color: #fde68a; color: #92400e; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+    .badge.review { background-color: #60a5fa; color: #1e3a8a; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+    .badge.closed { background-color: #bbf7d0; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- NAVIGATION -->
+  <nav class="main-nav">
+    <ul>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="index.html" class="active">Incident List</a></li>
+        <li><a href="form.html">New Incident</a></li>
+    </ul>
+  </nav>
+
+  <h1>Incident Details</h1>
+
+  <!-- INCIDENT INFO -->
+  <div class="card detail-grid" id="incidentDetails">
+    <!-- Data will be loaded dynamically -->
+  </div>
+
+  <!-- UPDATE STATUS -->
+  <div class="card" id="statusCard" style="display:none;">
+    <h2>Update Status</h2>
+    <div class="status-update">
+      <select id="statusSelect">
+        <option>Open</option>
+        <option>In Review</option>
+        <option>Closed</option>
+      </select>
+      <button class="btn btn-secondary" id="saveStatusBtn">Save</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const statusClassMap = { "Open":"open", "In Review":"review", "Closed":"closed" };
+
+  // Ambil ID dari URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const incidentId = urlParams.get("id");
+
+  if(!incidentId){
+    alert("Incident ID not found.");
+    window.location.href = "index.html";
+  }
+
+  // Ambil semua incidents dari localStorage
+  const incidents = JSON.parse(localStorage.getItem("incidents")) || [];
+  const incident = incidents.find(i => i.id === incidentId);
+
+  if(!incident){
+    alert("Incident not found in records.");
+    window.location.href = "index.html";
+  }
+
+  const detailsDiv = document.getElementById("incidentDetails");
+  const statusCard = document.getElementById("statusCard");
+
+  // Ambil date & time dari datetime-local
+  const dt = new Date(incident.date);
+  const dateStr = dt.toLocaleDateString();
+  const timeStr = dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+  // Tampilkan semua info incident
+  detailsDiv.innerHTML = `
+    <p><strong>ID:</strong> ${incident.id}</p>
+    <p><strong>Reported By:</strong> ${incident.reporterName}</p>
+    <p><strong>Date:</strong> ${dateStr}</p>
+    <p><strong>Time:</strong> ${timeStr}</p>
+    <p><strong>Location:</strong> ${incident.location}</p>
+    <p><strong>Type:</strong> ${incident.type}</p>
+    <p><strong>Category:</strong> ${incident.category}</p>
+    <p><strong>Severity:</strong> ${incident.severity}</p>
+    <p><strong>Description:</strong> ${incident.description}</p>
+    ${incident.witness ? `<p><strong>Witness:</strong> ${incident.witness}</p>` : ''}
+    ${incident.initialAction ? `<p><strong>Initial Action:</strong> ${incident.initialAction}</p>` : ''}
+    ${incident.initialCause ? `<p><strong>Initial Cause:</strong> ${incident.initialCause}</p>` : ''}
+    ${incident.photo ? `<p><strong>Photo:</strong> ${incident.photo}</p>` : ''}
+    <p><strong>Status:</strong> <span class="badge ${statusClassMap[incident.status]}" id="badgeStatus">${incident.status}</span></p>
+  `;
+
+  // Tampilkan card update status
+  statusCard.style.display = "block";
+  const badge = document.getElementById("badgeStatus");
+  const statusSelect = document.getElementById("statusSelect");
+
+  // Set select ke status sekarang
+  const savedStatus = localStorage.getItem(incident.id) || incident.status;
+  badge.textContent = savedStatus;
+  badge.className = "badge " + statusClassMap[savedStatus];
+  statusSelect.value = savedStatus;
+
+  // Simpan update status
+  document.getElementById("saveStatusBtn").addEventListener("click", () => {
+    const newStatus = statusSelect.value;
+
+    // Update di localStorage
+    localStorage.setItem(incident.id, newStatus);
+
+    // Update badge di detail
+    badge.textContent = newStatus;
+    badge.className = "badge " + statusClassMap[newStatus];
+
+    alert(`Status updated to "${newStatus}"`);
+  });
+</script>
+
+
+</body>
+</html>

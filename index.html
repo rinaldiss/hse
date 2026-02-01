@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HSE Incident List</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Badge */
+  .badge.open { background-color: #fde68a; color: #92400e; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+  .badge.review { background-color: #60a5fa; color: #1e3a8a; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+  .badge.closed { background-color: #bbf7d0; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+
+  /* Navigation */
+  .main-nav ul { list-style: none; display: flex; gap: 20px; margin-bottom: 25px; padding: 0; }
+  .main-nav li { display: inline-block; }
+  .main-nav a { text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: 500; color: #1f2937; transition: all 0.2s ease; }
+  .main-nav a:hover { background-color: #e0e7ff; color: #2563eb; }
+  .main-nav a.active { background-color: #2563eb; color: #fff; }
+  .btn-link { color: #2563eb; text-decoration: none; cursor: pointer; margin-right: 5px; }
+  .btn-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<nav class="main-nav">
+  <ul>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="index.html" class="active">Incident List</a></li>
+      <li><a href="form.html">New Incident</a></li>
+  </ul>
+</nav>
+
+<h1>HSE Incident List</h1>
+
+<div class="card">
+    <div class="filter-grid">
+      <input type="date" id="filterDate">
+      <select id="filterType">
+          <option value="">All Types</option>
+          <option>Accident</option>
+          <option>Near Miss</option>
+      </select>
+      <select id="filterSeverity">
+          <option value="">All Severity</option>
+          <option>Minor</option>
+          <option>Major</option>
+          <option>Critical</option>
+      </select>
+      <select id="filterStatus">
+          <option value="">All Status</option>
+          <option>Open</option>
+          <option>In Review</option>
+          <option>Closed</option>
+      </select>
+    </div>
+
+    <a href="form.html" class="btn btn-primary">Report Incident</a>
+</div>
+
+<div class="card">
+    <table>
+    <thead>
+        <tr>
+        <th>ID</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Location</th>
+        <th>Type</th>
+        <th>Category</th>
+        <th>Severity</th>
+        <th>Reporter</th>
+        <th>Status</th>
+        <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody id="incidentTableBody">
+    <!-- Rows will be dynamically added here -->
+</tbody>
+
+<script>
+const statusClassMap = { "Open":"open", "In Review":"review", "Closed":"closed" };
+
+// Load incidents dari localStorage dan tampilkan di table
+function loadIncidents() {
+    const tbody = document.getElementById("incidentTableBody");
+    tbody.innerHTML = "";
+    const incidents = JSON.parse(localStorage.getItem("incidents")) || [];
+
+    // Urutkan berdasarkan datetime terbaru (latest first)
+    incidents.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+    incidents.forEach(inc => {
+        const status = localStorage.getItem(inc.id) || inc.status;
+
+        // Ambil date & time dari datetime-local
+        const dt = new Date(inc.date);
+        const dateStr = dt.toLocaleDateString();
+        const timeStr = dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+        const tr = document.createElement("tr");
+        tr.dataset.id = inc.id;
+        tr.innerHTML = `
+            <td>${inc.id}</td>
+            <td>${dateStr}</td>
+            <td>${timeStr}</td>
+            <td>${inc.location}</td>
+            <td>${inc.type}</td>
+            <td>${inc.category}</td>
+            <td>${inc.severity}</td>
+            <td>${inc.reporterName}</td>
+            <td><span class="badge ${statusClassMap[status]}">${status}</span></td>
+            <td>
+                <a href="detail.html?id=${inc.id}" class="btn-action btn-details">Details</a>
+                <a href="#" class="btn-action btn-delete delete-btn" data-id="${inc.id}">Delete</a>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Hapus incident
+function deleteIncident(id){
+    if(confirm("Are you sure you want to delete this incident?")){
+        let incidents = JSON.parse(localStorage.getItem("incidents")) || [];
+        incidents = incidents.filter(inc => inc.id !== id);
+        localStorage.setItem("incidents", JSON.stringify(incidents));
+        // Hapus row di table
+        const row = document.querySelector(`tr[data-id="${id}"]`);
+        if(row) row.remove();
+    }
+}
+
+// Event delegation untuk tombol delete
+document.getElementById("incidentTableBody").addEventListener("click", function(e){
+    if(e.target && e.target.classList.contains("delete-btn")){
+        const id = e.target.dataset.id;
+        deleteIncident(id);
+    }
+});
+
+// Update badge realtime jika status diubah di detail page
+window.addEventListener('storage', e=>{
+    if(e.key && statusClassMap[e.newValue]){
+        const row = document.querySelector(`tr[data-id="${e.key}"]`);
+        if(row){
+            const badge = row.querySelector('.badge');
+            badge.textContent = e.newValue;
+            badge.className = "badge " + statusClassMap[e.newValue];
+        }
+    }
+});
+
+// Optional: filter realtime
+function applyFilters(){
+    const dateFilter = document.getElementById("filterDate").value;
+    const typeFilter = document.getElementById("filterType").value;
+    const severityFilter = document.getElementById("filterSeverity").value;
+    const statusFilter = document.getElementById("filterStatus").value;
+
+    const rows = document.querySelectorAll("#incidentTableBody tr");
+    rows.forEach(row=>{
+        const cells = row.children;
+        const status = cells[8].textContent; // badge berada di kolom ke-9 (index 8)
+        const dateMatch = !dateFilter || cells[1].textContent === new Date(dateFilter).toLocaleDateString();
+        const typeMatch = !typeFilter || cells[4].textContent === typeFilter;
+        const severityMatch = !severityFilter || cells[6].textContent === severityFilter;
+        const statusMatch = !statusFilter || status === statusFilter;
+
+        row.style.display = (dateMatch && typeMatch && severityMatch && statusMatch) ? "" : "none";
+    });
+}
+
+// Event listeners filter
+document.querySelectorAll("#filterDate, #filterType, #filterSeverity, #filterStatus")
+        .forEach(el => el.addEventListener("change", applyFilters));
+
+// Load table saat halaman siap
+document.addEventListener("DOMContentLoaded", loadIncidents);
+</script>
+
+
+</div>
+</body>
+</html>
